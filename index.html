@@ -27,12 +27,15 @@
   details { font-size:13px; } summary { color:var(--muted); cursor:pointer; } details div { color:#ffd27a; margin-top:6px; }
   .bar { display:flex; height:10px; border-radius:5px; overflow:hidden; background:#2a2f38; min-width:120px; }
   .bar i { display:block; } .bA { background:var(--a); } .bT { background:#59606d; } .bB { background:var(--b); }
+  .rv { display:none; } .shown .rv { display:revert; } .shown span.rv { display:inline; } .shown table.rv { display:table; }
+  .btn { background:#2a2f38; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:7px 12px; font:inherit; cursor:pointer; margin-top:12px; }
+  .btn:hover { border-color:var(--a); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1 id="title"></h1>
-  <div class="muted">Версия только для просмотра. Голоса команды вписаны и не редактируются. Модели раскрыты.</div>
+  <div class="muted">Версия только для просмотра. Голоса команды вписаны и не редактируются. Модели и итоги скрыты: сначала послушай пару, потом нажми «Показать итоги».</div>
   <div class="card banner" id="novotes" style="display:none">Голоса ещё не вписаны в эту копию. Плееры и пары работают.</div>
   <div class="card" id="summary"></div>
   <div id="pairs"></div>
@@ -57,13 +60,15 @@ if (Object.keys(tot).length) {
     sh += `<tr><td>${esc(m)}</td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td><td>${t.w+t.l ? Math.round(100*t.w/(t.w+t.l))+"%" : "—"}</td></tr>`);
   sh += "</table><div class='muted' style='margin-top:8px'>Доля побед = голоса «за» / (за + против), без «одинаково». Одна сессия: это ранний сигнал, а не окончательный вывод.</div>";
 } else sh += "<div class='muted'>Появится, когда голоса будут вписаны.</div>";
-document.getElementById("summary").innerHTML = sh;
+const sumEl = document.getElementById("summary");
+sumEl.innerHTML = `<button class="btn" type="button" style="margin-top:0">Показать общие итоги по моделям</button><div class="rv" style="margin-top:12px">${sh}</div>`;
+sumEl.querySelector("button").onclick = (e) => { const on = sumEl.classList.toggle("shown"); e.target.textContent = on ? "Скрыть общие итоги" : "Показать общие итоги по моделям"; };
 // pairs
 const box = document.getElementById("pairs");
 S.pairs.forEach((p, i) => {
   const v = (V && V[i]) || {};
   const ov = v["Overall"]; const winner = ov ? (ov.A > ov.B ? "A" : ov.B > ov.A ? "B" : null) : null;
-  const side = (s) => `<div class="side ${s}"><h3><span class="l">Трек ${s}</span><span class="model">${esc(p[s].model)}</span>${winner===s?'<span class="win">победил по Overall</span>':''}</h3>
+  const side = (s) => `<div class="side ${s}"><h3><span class="l">Трек ${s}</span><span class="model rv">${esc(p[s].model)}</span>${winner===s?'<span class="win rv">победил по Overall</span>':''}</h3>
     <audio controls preload="none" src="${esc(p[s].file)}"></audio>
     <details><summary>Детали</summary><div>${esc(p[s].note || "")}</div></details></div>`;
   let rows = S.criteria.map(c => { const x = v[c]; return `<tr><td><b>${c}</b><div class="muted" style="font-size:12px">${QUEST[c]||""}</div></td>` +
@@ -71,7 +76,9 @@ S.pairs.forEach((p, i) => {
   const el = document.createElement("div"); el.className = "card pair";
   el.innerHTML = `<div class="muted">Пара ${i+1} из ${S.pairs.length} · ${esc(p.prompt_id)}</div><div class="prompt">${esc(p.prompt)}</div>
     <div class="players">${side("A")}${side("B")}</div>
-    <table style="margin-top:12px"><tr><th>Вопрос</th><th style="color:var(--a)">За A</th><th>Одинаково</th><th style="color:var(--b)">За B</th><th></th></tr>${rows}</table>`;
+    <button class="btn" type="button">Показать итоги</button>
+    <table class="rv" style="margin-top:12px"><tr><th>Вопрос</th><th style="color:var(--a)">За A</th><th>Одинаково</th><th style="color:var(--b)">За B</th><th></th></tr>${rows}</table>`;
+  el.querySelector("button.btn").onclick = (e) => { const on = el.classList.toggle("shown"); e.target.textContent = on ? "Скрыть итоги" : "Показать итоги"; };
   box.appendChild(el);
 });
 document.addEventListener("play", e => document.querySelectorAll("audio").forEach(a => { if (a !== e.target) a.pause(); }), true);
